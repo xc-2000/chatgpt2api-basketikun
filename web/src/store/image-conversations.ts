@@ -80,6 +80,24 @@ function normalizeStoredImage(image: StoredImage): StoredImage {
   };
 }
 
+function sanitizeStoredImageForPersistence(image: StoredImage): StoredImage {
+  return {
+    ...image,
+    b64_json: undefined,
+    url: undefined,
+  };
+}
+
+function sanitizeConversationForPersistence(conversation: ImageConversation): ImageConversation {
+  return {
+    ...conversation,
+    turns: conversation.turns.map((turn) => ({
+      ...turn,
+      images: turn.images.map(sanitizeStoredImageForPersistence),
+    })),
+  };
+}
+
 function normalizeReferenceImage(image: StoredReferenceImage): StoredReferenceImage {
   return {
     name: image.name || "reference.png",
@@ -219,7 +237,7 @@ async function readStoredImageConversations(): Promise<ImageConversation[]> {
     (await imageConversationStorage.getItem<Array<ImageConversation & Record<string, unknown>>>(
       IMAGE_CONVERSATIONS_KEY,
     )) || [];
-  return items.map(normalizeConversation);
+  return items.map(normalizeConversation).map(sanitizeConversationForPersistence);
 }
 
 export async function listImageConversations(): Promise<ImageConversation[]> {
@@ -236,7 +254,7 @@ export async function saveImageConversations(conversations: ImageConversation[])
     }
     await imageConversationStorage.setItem(
       IMAGE_CONVERSATIONS_KEY,
-      sortImageConversations([...conversationMap.values()]),
+      sortImageConversations([...conversationMap.values()].map(sanitizeConversationForPersistence)),
     );
   });
 }
@@ -250,7 +268,7 @@ export async function saveImageConversation(conversation: ImageConversation): Pr
     const nextItems = sortImageConversations([
       persistedConversation,
       ...items.filter((item) => item.id !== persistedConversation.id),
-    ]);
+    ]).map(sanitizeConversationForPersistence);
     await imageConversationStorage.setItem(IMAGE_CONVERSATIONS_KEY, nextItems);
   });
 }
@@ -264,7 +282,7 @@ export async function renameImageConversation(id: string, title: string): Promis
     const nextItems = sortImageConversations([
       updated,
       ...items.filter((item) => item.id !== id),
-    ]);
+    ]).map(sanitizeConversationForPersistence);
     await imageConversationStorage.setItem(IMAGE_CONVERSATIONS_KEY, nextItems);
   });
 }
@@ -274,7 +292,7 @@ export async function deleteImageConversation(id: string): Promise<void> {
     const items = await readStoredImageConversations();
     await imageConversationStorage.setItem(
       IMAGE_CONVERSATIONS_KEY,
-      items.filter((item) => item.id !== id),
+      items.filter((item) => item.id !== id).map(sanitizeConversationForPersistence),
     );
   });
 }

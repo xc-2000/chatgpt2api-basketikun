@@ -177,8 +177,8 @@ function taskDataToStoredImage(image: StoredImage, task: ImageTask): StoredImage
       ...image,
       taskId: task.id,
       status: "success",
-      b64_json: first.b64_json,
-      url: first.url,
+      b64_json: undefined,
+      url: first.url?.startsWith("data:") ? first.url : undefined,
       revised_prompt: first.revised_prompt,
       error: undefined,
     };
@@ -946,7 +946,15 @@ function ImagePageContent({ isAdmin }: { isAdmin: boolean }) {
             return {
               ...turn,
               ...derived,
-              images,
+              images: images.map((image) =>
+                image.status === "success"
+                  ? {
+                      ...image,
+                      b64_json: undefined,
+                      url: undefined,
+                    }
+                  : image,
+              ),
             };
           });
           return {

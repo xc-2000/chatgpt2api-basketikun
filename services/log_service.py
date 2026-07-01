@@ -116,10 +116,10 @@ def _collect_urls(value: object) -> list[str]:
     urls: list[str] = []
     if isinstance(value, dict):
         for key, item in value.items():
-            if key == "url" and isinstance(item, str):
+            if key == "url" and isinstance(item, str) and not item.startswith("data:"):
                 urls.append(item)
             elif key == "urls" and isinstance(item, list):
-                urls.extend(str(url) for url in item if isinstance(url, str))
+                urls.extend(str(url) for url in item if isinstance(url, str) and not url.startswith("data:"))
             else:
                 urls.extend(_collect_urls(item))
     elif isinstance(value, list):

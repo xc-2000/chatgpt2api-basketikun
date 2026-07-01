@@ -105,7 +105,7 @@ class ImageTaskServiceTests(unittest.TestCase):
 
             self.assertEqual(result["missing_ids"], [])
             self.assertEqual(result["items"][0]["status"], "success")
-            self.assertEqual(result["items"][0]["data"][0]["url"], "http://example.test/image.png")
+            self.assertNotIn("data", result["items"][0])
 
     def test_startup_marks_unfinished_tasks_as_error(self):
         with tempfile.TemporaryDirectory() as tmp_dir:

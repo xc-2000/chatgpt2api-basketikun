@@ -1,12 +1,11 @@
 from __future__ import annotations
 
+import base64
 import json
 import time
 import unittest
 
 import requests
-
-from test.utils import save_image
 
 AUTH_KEY = "chatgpt2api"
 BASE_URL = "http://localhost:8000"
@@ -27,18 +26,20 @@ class ImageGenerationsTests(unittest.TestCase):
             timeout=300,
         )
         payload = response.json()
-        saved_paths = []
-        for index, item in enumerate(payload.get("data") or [], start=1):
+        self.assertGreater(len(payload.get("data") or []), 0)
+        for item in payload.get("data") or []:
+            url = str((item or {}).get("url") or "")
+            self.assertTrue(url.startswith("data:image/png;base64,"))
             b64_json = str((item or {}).get("b64_json") or "")
             if b64_json:
-                saved_paths.append(save_image(b64_json, f"images_generations_non_stream_{index}"))
+                base64.b64decode(b64_json)
         print("images generations non-stream status:")
         print(response.status_code)
         print("images generations non-stream created:")
         print(payload.get("created"))
-        print("images generations non-stream saved files:")
-        for path in saved_paths:
-            print(path)
+        print("images generations non-stream urls:")
+        for item in payload.get("data") or []:
+            print(item.get("url", ""))
 
     def test_image_generation_stream_http(self):
         """测试图片生成的流式 HTTP 调用。"""
@@ -78,14 +79,16 @@ class ImageGenerationsTests(unittest.TestCase):
             if isinstance(data, list):
                 image_items.extend(item for item in data if isinstance(item, dict))
 
-        saved_paths = []
-        for index, item in enumerate(image_items, start=1):
+        self.assertGreater(len(image_items), 0)
+        for item in image_items:
+            url = str(item.get("url") or "")
+            self.assertTrue(url.startswith("data:image/png;base64,"))
             b64_json = str(item.get("b64_json") or "")
             if b64_json:
-                saved_paths.append(save_image(b64_json, f"images_generations_stream_{index}"))
-        print("images generations stream saved files:")
-        for path in saved_paths:
-            print(path)
+                base64.b64decode(b64_json)
+        print("images generations stream urls:")
+        for item in image_items:
+            print(item.get("url", ""))
 
 
 if __name__ == "__main__":

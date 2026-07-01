@@ -56,7 +56,7 @@ def _collect_image_urls(data: list[Any]) -> list[str]:
     for item in data:
         if isinstance(item, dict):
             url = item.get("url")
-            if isinstance(url, str) and url:
+            if isinstance(url, str) and url and not url.startswith("data:"):
                 urls.append(url)
     return urls
 
@@ -347,9 +347,6 @@ class ImageTaskService:
                 "created_at": _clean(item.get("created_at"), _now_iso()),
                 "updated_at": _clean(item.get("updated_at"), _clean(item.get("created_at"), _now_iso())),
             }
-            data = item.get("data")
-            if isinstance(data, list):
-                task["data"] = data
             usage = item.get("usage")
             if isinstance(usage, dict):
                 task["usage"] = usage
@@ -361,8 +358,11 @@ class ImageTaskService:
 
     def _save_locked(self) -> None:
         items = sorted(self._tasks.values(), key=lambda item: str(item.get("updated_at") or ""), reverse=True)
+        persisted_items: list[dict[str, Any]] = []
+        for item in items:
+            persisted_items.append({key: value for key, value in item.items() if key != "data"})
         tmp_path = self.path.with_suffix(self.path.suffix + ".tmp")
-        tmp_path.write_text(json.dumps({"tasks": items}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp_path.write_text(json.dumps({"tasks": persisted_items}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         tmp_path.replace(self.path)
 
     def _recover_unfinished_locked(self) -> bool:
